@@ -31,11 +31,13 @@ DockLoom is available for macOS exclusively through the Mac App Store. It does n
 
 ## OverPad – Floating Scratchpad
 
-OverPad is a native macOS floating Markdown scratchpad. It opens from a draggable 48×48 pt orb and supports multiple notes, live Markdown styling, syntax-highlighted fenced code blocks, 19 color themes, eight interface languages, custom fonts, 60%–240% zoom, automatic local saving, cross-Space panels, menu-bar collapse, and an optional macOS login item.
+OverPad is a native macOS floating Markdown scratchpad. It opens from a draggable 48×48 pt orb and supports multiple notes, live Markdown styling, syntax-highlighted fenced code blocks, 19 color themes, eight interface languages, custom fonts, 60%–240% zoom, automatic local saving, cross-Space panels, a persistent menu-bar entry, and an optional macOS login item.
 
 OverPad is currently available only for macOS. It does not include an account system, cloud sync, collaboration, advertising, analytics, tracking, or built-in AI. Notes and preferences are stored locally on the user’s Mac.
 
 - Product page: https://ai.oldking.wang/overpad/
+- AI prompt scratchpad use case: https://ai.oldking.wang/overpad/ai-prompt-scratchpad/
+- Floating notes and full-screen Mac use case: https://ai.oldking.wang/overpad/floating-notes-fullscreen-mac/
 - Privacy Policy: https://ai.oldking.wang/overpad/privacy.html
 - Mac App Store: https://apps.apple.com/us/app/overpad/id6805057491
 
