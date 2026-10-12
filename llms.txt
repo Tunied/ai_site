@@ -41,6 +41,19 @@ OverPad is currently available only for macOS. It does not include an account sy
 - Privacy Policy: https://ai.oldking.wang/overpad/privacy.html
 - Mac App Store: https://apps.apple.com/us/app/overpad/id6805057491
 
+## DOS Simulator – Classic DOS Games on iPhone & iPad
+
+DOS Simulator is a DOS gaming simulator for iPhone and iPad. Users import their own classic MS-DOS game archives or folders from the Files app, iCloud Drive, or a connected cloud drive, and the app automatically identifies cover art, launch files, and game information (name, genre, year) using a built-in launch database covering thousands of classic DOS titles, with manual override available.
+
+Games run locally on the device with a 4:3 display and touch-first controls: a virtual gamepad, an on-screen keyboard, and a mouse mode, plus per-genre button presets for RPG, strategy, and action games and physical MFi game controller support. Instant saves include a quick save, an exit save, and manual save slots with screenshots. Portrait and landscape orientations are fully supported with adaptive layouts, and the interface is localized in 10 languages.
+
+DOS Simulator does not include games; users bring their own legally obtained titles. It has no account system, advertising, analytics, or tracking, does not upload game files or saves, and stores cloud-drive import tokens in the device Keychain. It is available for iOS 16 or later exclusively through the App Store.
+
+- Product page: https://ai.oldking.wang/dos_simulator/
+- Support & Feedback: https://ai.oldking.wang/dos_simulator/#support (questions, bug reports, and feature suggestions via the embedded Tally form)
+- Privacy Policy: https://ai.oldking.wang/dos_simulator/privacy.html
+- App Store: https://apps.apple.com/app/id6819678655
+
 ## Other tools
 
 - CoordScribe: https://ai.oldking.wang/coordscribe/
