@@ -392,7 +392,10 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
       if (result.data.protocol !== 'oldking-esp32-test-v1') {
         throw new Error('协议不匹配：' + (result.data.protocol || '缺失'));
       }
-      if (result.data.ip && result.data.ip !== decoded.ip) {
+      if (!result.data.ip) {
+        throw new Error('设备未返回 IP');
+      }
+      if (result.data.ip !== decoded.ip) {
         throw new Error('设备返回 IP（' + result.data.ip + '）与连接码不一致');
       }
 
