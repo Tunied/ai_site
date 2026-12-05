@@ -75,6 +75,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .primary{width:100%;margin-top:16px;background:var(--cyan);color:#021116}
 .secondary{width:100%;background:#173247;color:#d7efff;border:1px solid #2a4a61}
 .ios-fallback{margin-top:10px;background:#0e2b3a;border:1px dashed #2d7187;color:#b9f3ff}
+.ios-fallback.ios-strong{margin-top:12px;background:var(--cyan);border:1px solid var(--cyan);color:#021116;box-shadow:0 0 0 3px rgba(0,213,240,.12)}
+.ios-fallback.ios-strong:disabled{background:#2a4a61;color:#a9c9dc;box-shadow:none}
 .actions{display:grid;gap:10px;margin-top:18px}
 .actions .primary{margin-top:0}
 .hint{color:var(--muted);font-size:13px;line-height:1.6;margin:10px 2px 0}
@@ -129,6 +131,11 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
     <h1>ESP32 通讯测试</h1>
     <p class="sub">公网 HTTPS 页面直接访问局域网 ESP32。Chrome 142+ 使用 Local Network Access；iPhone 可用「发送 IOS」顶层跳转，不需要切换 Wi-Fi。</p>
   </header>
+
+  <div id="iosNotice" class="notice hidden">
+    <strong>iOS 限制</strong>
+    <span>iPhone 的 Safari / Chrome 会拦截网页直接请求局域网 HTTP 设备（报错 <code>TypeError: Load failed</code>），这是 iOS 系统限制，不是 ESP32 故障。<b>请直接点「发送 IOS」</b>：浏览器会跳到设备内置页面自动发送指令，3 秒后自动返回本页。</span>
+  </div>
 
   <div id="lnaNotice" class="notice hidden">
     <strong>局域网权限</strong>
@@ -195,6 +202,8 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
   'use strict';
 
   var IS_HTTPS = window.location.protocol === 'https:';
+  var IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+               (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var REQUEST_TIMEOUT_MS = 8000;
   var MAX_LOG_LINES = 240;
 
@@ -218,6 +227,7 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
     disconnectBtn: $('disconnectBtn'),
     sendResult: $('sendResult'),
     lnaNotice: $('lnaNotice'),
+    iosNotice: $('iosNotice'),
     logOutput: $('logOutput')
   };
 
@@ -261,6 +271,9 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
     }
     if (error.name === 'NotAllowedError' || /local network|local-network|permission/i.test(error.message || '')) {
       return '局域网访问权限未授予。请在 Chrome 地址栏站点设置中允许「本地网络访问」后重试。原始错误：' + formatError(error);
+    }
+    if (error.name === 'TypeError' && IS_IOS) {
+      return 'iOS 浏览器禁止网页直接请求局域网 HTTP（TypeError: Load failed）。这是 iOS 系统限制，不是设备故障，请点「发送 IOS」完成测试。原始错误：' + formatError(error);
     }
     if (error.name === 'TypeError') {
       return '网络请求失败。请检查设备电源与 Wi-Fi、连接码是否正确，以及 Chrome 是否已允许本地网络访问。原始错误：' + formatError(error);
@@ -530,7 +543,12 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
   els.sendBtn.addEventListener('click', sendCommand);
   els.disconnectBtn.addEventListener('click', disconnect);
 
-  if (IS_HTTPS) {
+  if (IS_IOS) {
+    els.iosNotice.classList.remove('hidden');
+    els.lnaNotice.classList.add('hidden');
+    els.iosFallbackBtn.classList.add('ios-strong');
+    els.iosHint.textContent = 'iOS 不需要先「连接设备」：点上面的「发送 IOS」即可跳到设备内置页自动发送。';
+  } else if (IS_HTTPS) {
     els.lnaNotice.classList.remove('hidden');
   }
   prefill();
@@ -538,7 +556,7 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
   setBusy(false);
 
   addLog('页面已加载：' + window.location.href);
-  addLog('页面版本：ios-2026-12-05');
+  addLog('页面版本：ios-2026-12-05b');
   addLog('协议=' + window.location.protocol + ' secureContext=' + window.isSecureContext);
   addLog('UA=' + navigator.userAgent);
   if (navigator.permissions && navigator.permissions.query) {

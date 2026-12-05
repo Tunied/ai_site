@@ -44,6 +44,7 @@ cd "/Users/eran/WorkGround/OldKingStudio/ESP32/修仙挂机桌宠/阶段验证/�
 - iPhone：Safari 或 Chrome，需与 ESP32 在同一 Wi-Fi。
 - 公网页面只负责加载 UI，设备请求仍走局域网直连，不经过公网中转。
 - iOS 若出现 HTTP 安全提示或局域网访问限制，请记录实际现象；这不等于 ESP32 通信失败。
+- iPhone 实机（iOS Chrome）点「连接设备」会必现 `TypeError: Load failed`：iOS 不允许 HTTPS 页面跨源 fetch 局域网 HTTP，属预期现象，不是设备故障。此时直接点「发送 IOS」即可。
 
 ## 排错
 
