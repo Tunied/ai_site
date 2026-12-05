@@ -74,6 +74,7 @@ button:active:not(:disabled){transform:scale(.99)}
 button:disabled{opacity:.5;cursor:not-allowed}
 .primary{width:100%;margin-top:16px;background:var(--cyan);color:#021116}
 .secondary{width:100%;background:#173247;color:#d7efff;border:1px solid #2a4a61}
+.ios-fallback{margin-top:10px;background:#0e2b3a;border:1px dashed #2d7187;color:#b9f3ff}
 .actions{display:grid;gap:10px;margin-top:18px}
 .actions .primary{margin-top:0}
 .hint{color:var(--muted);font-size:13px;line-height:1.6;margin:10px 2px 0}
@@ -126,7 +127,7 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
   <header class="hero">
     <div class="eyebrow">OldKing Studio · Stage 1</div>
     <h1>ESP32 通讯测试</h1>
-    <p class="sub">公网 HTTPS 页面直接访问局域网 ESP32。Chrome 142+ 使用 Local Network Access 权限，不再需要 HTTPS 隧道。</p>
+    <p class="sub">公网 HTTPS 页面直接访问局域网 ESP32。Chrome 142+ 使用 Local Network Access；iPhone 可用「发送 IOS」顶层跳转，不需要切换 Wi-Fi。</p>
   </header>
 
   <div id="lnaNotice" class="notice hidden">
@@ -141,9 +142,11 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
     </div>
     <label for="codeInput">设备连接码</label>
     <input id="codeInput" inputmode="text" autocomplete="off" autocapitalize="characters"
-           spellcheck="false" maxlength="8" placeholder="例如 C0A81CE0">
+           spellcheck="false" maxlength="8" value="C0A81CE0" placeholder="例如 C0A81CE0">
     <p id="decodedHint" class="hint">输入 ESP32 屏幕上的 8 位连接码</p>
     <button id="connectBtn" class="primary" type="button">连接设备</button>
+    <button id="iosFallbackBtn" class="secondary ios-fallback" type="button">发送 IOS</button>
+    <p id="iosHint" class="hint">iOS 可跳过「连接设备」，直接用顶层页面跳转到设备内置网页；连接失败也不影响此按钮。</p>
   </section>
 
   <section id="devicePanel" class="card hidden">
@@ -160,6 +163,7 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
     </dl>
     <div class="actions">
       <button id="sendBtn" class="primary" type="button">发送</button>
+      <button id="sendIosBtn" class="secondary ios-fallback" type="button">发送 IOS</button>
       <button id="disconnectBtn" class="secondary" type="button">断开连接</button>
     </div>
     <div id="sendResult" class="result">发送结果：等待发送</div>
@@ -173,6 +177,7 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
       <li>打开本页，输入 ESP32 屏幕上的 8 位连接码。</li>
       <li>点击「连接设备」；Chrome 142+ 若弹出局域网访问权限，选择「允许」。</li>
       <li>点击「发送」，ESP32 屏幕显示「收到指令」约 3 秒，页面显示设备返回的接收次数。</li>
+      <li>iPhone Safari/Chrome：连接码默认已填，可直接点「发送 IOS」；浏览器会跳到 ESP32 内置页并自动发送，3 秒后返回本页。</li>
     </ol>
     <p>本页同时支持 Mac 本地 HTTP 服务和 GitHub Pages 公网 HTTPS 服务。HTTPS 页面直接请求 <code>http://192.168.x.x</code>，由 Chrome Local Network Access 权限控制，不使用隧道、反向代理或中转服务器。</p>
   </section>
@@ -201,6 +206,9 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
     codeInput: $('codeInput'),
     decodedHint: $('decodedHint'),
     connectBtn: $('connectBtn'),
+    sendIosBtn: $('sendIosBtn'),
+    iosFallbackBtn: $('iosFallbackBtn'),
+    iosHint: $('iosHint'),
     deviceType: $('deviceType'),
     deviceIp: $('deviceIp'),
     deviceCode: $('deviceCode'),
@@ -306,24 +314,26 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
 
   function updateDecoded() {
     var raw = els.codeInput.value;
+    var valid = false;
     if (raw.length === 0) {
       els.decodedHint.className = 'hint';
       els.decodedHint.textContent = '输入 ESP32 屏幕上的 8 位连接码';
-      return;
-    }
-    if (raw.length < 8) {
+    } else if (raw.length < 8) {
       els.decodedHint.className = 'hint';
       els.decodedHint.textContent = '还需要输入 ' + (8 - raw.length) + ' 位';
-      return;
-    }
-    var decoded = decodeCode(raw);
-    if (decoded.error) {
-      els.decodedHint.className = 'hint error';
-      els.decodedHint.textContent = decoded.error;
     } else {
-      els.decodedHint.className = 'hint ok';
-      els.decodedHint.textContent = '目标局域网地址：http://' + decoded.ip;
+      var decoded = decodeCode(raw);
+      if (decoded.error) {
+        els.decodedHint.className = 'hint error';
+        els.decodedHint.textContent = decoded.error;
+      } else {
+        valid = true;
+        els.decodedHint.className = 'hint ok';
+        els.decodedHint.textContent = '目标局域网地址：http://' + decoded.ip;
+      }
     }
+    els.sendIosBtn.disabled = !valid;
+    els.iosFallbackBtn.disabled = !valid;
   }
 
   async function fetchWithTimeout(url, options) {
@@ -365,6 +375,23 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
       addLog('  原始错误：' + formatError(error));
       throw error;
     }
+  }
+
+  function sendIOS() {
+    var decoded = decodeCode(els.codeInput.value);
+    if (decoded.error) {
+      els.decodedHint.className = 'hint error';
+      els.decodedHint.textContent = decoded.error;
+      addLog('iOS 跳转取消：' + decoded.error);
+      updateDecoded();
+      return;
+    }
+    var run = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    var url = 'http://' + decoded.ip + '/ios-command?run=' + encodeURIComponent(run);
+    addLog('→ iOS 顶层页面跳转：' + url);
+    els.iosHint.className = 'hint';
+    els.iosHint.textContent = '正在打开设备内置页面：' + url;
+    window.location.href = url;
   }
 
   async function connect() {
@@ -470,6 +497,7 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
     els.decodedHint.className = 'hint';
     els.decodedHint.textContent = '输入 ESP32 屏幕上的 8 位连接码';
     els.codeInput.focus();
+    updateDecoded();
     setBusy(false);
   }
 
@@ -497,6 +525,8 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
   });
 
   els.connectBtn.addEventListener('click', connect);
+  els.sendIosBtn.addEventListener('click', sendIOS);
+  els.iosFallbackBtn.addEventListener('click', sendIOS);
   els.sendBtn.addEventListener('click', sendCommand);
   els.disconnectBtn.addEventListener('click', disconnect);
 
