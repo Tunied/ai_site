@@ -65,7 +65,6 @@ input{
 }
 input::placeholder{color:#54758a;font-weight:500;letter-spacing:.04em}
 input:focus{border-color:var(--cyan);box-shadow:0 0 0 4px rgba(0,213,240,.16)}
-input[type="url"]{font-size:14px;font-weight:500;letter-spacing:0;text-transform:none}
 button{
   min-height:54px;border-radius:14px;border:0;
   font:inherit;font-size:16px;font-weight:700;cursor:pointer;
@@ -84,13 +83,14 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .hidden{display:none!important}
 .notice{
   display:flex;gap:10px;align-items:flex-start;
-  background:rgba(255,215,94,.08);
-  border:1px solid rgba(255,215,94,.32);
-  color:#ffe7a3;border-radius:14px;padding:14px 15px;margin:0 0 14px;
+  background:rgba(0,213,240,.06);
+  border:1px solid rgba(0,213,240,.28);
+  color:#c7effa;border-radius:14px;padding:14px 15px;margin:0 0 14px;
   font-size:13px;line-height:1.65;
 }
-.notice strong{color:var(--yellow);white-space:nowrap}
+.notice strong{color:var(--cyan-soft);white-space:nowrap}
 .notice span{min-width:0}
+.notice code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:#08141e;border:1px solid var(--line);border-radius:5px;padding:1px 4px;color:var(--cyan-soft);overflow-wrap:anywhere}
 .facts{margin:0;border-top:1px solid var(--line)}
 .facts > div{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}
 dt{color:var(--muted);font-size:13px;flex:0 0 auto}
@@ -108,21 +108,12 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
 .guide li::marker{color:var(--cyan)}
 .guide p{color:var(--muted);font-size:13px;line-height:1.7}
 .guide code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:#08141e;border:1px solid var(--line);border-radius:6px;padding:1px 5px;color:var(--cyan-soft);word-break:break-all}
-.guide pre{margin:10px 0;padding:12px;border-radius:10px;background:#08141e;border:1px solid var(--line);color:var(--cyan-soft);font-size:12px;line-height:1.6;overflow:auto;white-space:pre-wrap;word-break:break-all}
-details.advanced{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
-details.advanced summary{cursor:pointer;color:#c7dfec;font-size:14px;font-weight:650;list-style:none}
-details.advanced summary::-webkit-details-marker{display:none}
-details.advanced summary::after{content:"＋";float:right;color:var(--muted)}
-details.advanced[open] summary::after{content:"－"}
-.advanced-body{padding-top:14px}
-.advanced-body label{margin-top:0}
-.field-note{display:block;color:#5f7f92;font-size:12px;line-height:1.5;margin-top:6px}
 .logs{background:#08131d;border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden}
 .logs summary{cursor:pointer;padding:14px 16px;color:#a9c9dc;font-size:14px;font-weight:600;list-style:none}
 .logs summary::-webkit-details-marker{display:none}
 .logs summary::after{content:"＋";float:right;color:var(--muted)}
 .logs[open] summary::after{content:"－"}
-.logs pre{margin:0;padding:0 16px 16px;max-height:240px;overflow:auto;color:#8ea9ba;font-size:11.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+.logs pre{margin:0;padding:0 16px 16px;max-height:320px;overflow:auto;color:#8ea9ba;font-size:11.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
 .foot{color:#5f7f92;font-size:12px;text-align:center;line-height:1.7;padding:8px 12px 0}
 @media (min-width:720px){
   body{padding-top:48px}
@@ -135,12 +126,12 @@ details.advanced[open] summary::after{content:"－"}
   <header class="hero">
     <div class="eyebrow">OldKing Studio · Stage 1</div>
     <h1>ESP32 通讯测试</h1>
-    <p class="sub">GitHub Pages 版。手机浏览器直连 ESP32；HTTPS 页面访问局域网 HTTP 设备需要 HTTPS 隧道。</p>
+    <p class="sub">公网 HTTPS 页面直接访问局域网 ESP32。Chrome 142+ 使用 Local Network Access 权限，不再需要 HTTPS 隧道。</p>
   </header>
 
-  <div id="httpsNotice" class="notice hidden">
-    <strong>HTTPS 页面</strong>
-    <span>浏览器会拦截 HTTPS 页面访问 <code>http://192.168.x.x</code> 的请求。同一 Wi-Fi 直连请用本地 <code>run.command</code> 的 HTTP 页面；外网测试请在下方填写 HTTPS 隧道地址。</span>
+  <div id="lnaNotice" class="notice hidden">
+    <strong>局域网权限</strong>
+    <span>Chrome 142+ 首次连接时会询问「查找并连接本地网络上的任何设备」，请选择「允许」。若误点拒绝，可点击地址栏左侧的站点设置，把「本地网络访问」改为允许后重试。</span>
   </div>
 
   <section id="connectPanel" class="card">
@@ -152,18 +143,6 @@ details.advanced[open] summary::after{content:"－"}
     <input id="codeInput" inputmode="text" autocomplete="off" autocapitalize="characters"
            spellcheck="false" maxlength="8" placeholder="例如 C0A81CE0">
     <p id="decodedHint" class="hint">输入 ESP32 屏幕上的 8 位连接码</p>
-
-    <details id="apiDetails" class="advanced">
-      <summary>外网 / HTTPS 隧道设置</summary>
-      <div class="advanced-body">
-        <label for="apiInput">设备 API 地址（可选）</label>
-        <input id="apiInput" type="url" inputmode="url" autocomplete="off"
-               placeholder="https://xxxx.trycloudflare.com">
-        <span class="field-note">留空时用连接码推导 <code>http://局域网IP</code>；GitHub Pages 的 HTTPS 页面必须填写以 <code>https://</code> 开头的隧道地址。</span>
-        <p id="apiHint" class="hint">正在检查页面协议…</p>
-      </div>
-    </details>
-
     <button id="connectBtn" class="primary" type="button">连接设备</button>
   </section>
 
@@ -176,7 +155,7 @@ details.advanced[open] summary::after{content:"－"}
       <div><dt>设备</dt><dd id="deviceType">—</dd></div>
       <div><dt>IP</dt><dd id="deviceIp">—</dd></div>
       <div><dt>连接码</dt><dd id="deviceCode" class="mono">—</dd></div>
-      <div><dt>API</dt><dd id="deviceApi" class="mono">—</dd></div>
+      <div><dt>请求地址</dt><dd id="deviceApi" class="mono">—</dd></div>
       <div><dt>固件</dt><dd id="firmwareVersion">—</dd></div>
     </dl>
     <div class="actions">
@@ -184,23 +163,22 @@ details.advanced[open] summary::after{content:"－"}
       <button id="disconnectBtn" class="secondary" type="button">断开连接</button>
     </div>
     <div id="sendResult" class="result">发送结果：等待发送</div>
-    <p class="hint">「已连接」表示最近一次访问成功，并不代表存在持续 TCP / WebSocket 连接。</p>
+    <p class="hint">「已连接」表示设备对最近一次 `/api/info` 返回了有效响应，并不代表存在持续 TCP / WebSocket 连接。</p>
   </section>
 
   <section class="card guide">
-    <h2>HTTPS / 外网怎么用</h2>
+    <h2>使用说明</h2>
     <ol>
-      <li><strong>同一 Wi-Fi（推荐）：</strong>用 Mac 上的 <code>run.command</code> 打开 HTTP 页面，输入连接码直连，不需要 API 地址。</li>
-      <li><strong>GitHub Pages：</strong>本页是 HTTPS，浏览器不允许直接请求 <code>http://192.168.x.x</code>。不要在这里填局域网 IP 的 HTTP 地址。</li>
-      <li><strong>外网 / HTTPS：</strong>在 Mac 上把 ESP32 的 80 端口通过 HTTPS 隧道暴露，得到一个 <code>https://…</code> 地址，填到上面的「设备 API 地址」。</li>
+      <li>手机或电脑与 ESP32 连接同一个局域网。</li>
+      <li>打开本页，输入 ESP32 屏幕上的 8 位连接码。</li>
+      <li>点击「连接设备」；Chrome 142+ 若弹出局域网访问权限，选择「允许」。</li>
+      <li>点击「发送」，ESP32 屏幕显示「收到指令」约 3 秒，页面显示设备返回的接收次数。</li>
     </ol>
-    <p>Cloudflare Quick Tunnel 示例（Mac 与 ESP32 在同一 Wi-Fi）：</p>
-    <pre>cloudflared tunnel --url http://192.168.28.224</pre>
-    <p>把终端输出的 <code>https://….trycloudflare.com</code> 填入上面的地址。隧道地址是临时的，关闭终端即失效；测试结束后请停止隧道，避免把设备 API 暴露在公网。</p>
+    <p>本页同时支持 Mac 本地 HTTP 服务和 GitHub Pages 公网 HTTPS 服务。HTTPS 页面直接请求 <code>http://192.168.x.x</code>，由 Chrome Local Network Access 权限控制，不使用隧道、反向代理或中转服务器。</p>
   </section>
 
-  <details class="logs">
-    <summary>调试日志</summary>
+  <details class="logs" open>
+    <summary>通信调试日志</summary>
     <pre id="logOutput"></pre>
   </details>
 
@@ -211,8 +189,9 @@ details.advanced[open] summary::after{content:"－"}
 (function () {
   'use strict';
 
-  var HTTPS_PAGE = window.location.protocol === 'https:';
-  var STORAGE_KEY = 'oldking-esp32-api-base';
+  var IS_HTTPS = window.location.protocol === 'https:';
+  var REQUEST_TIMEOUT_MS = 8000;
+  var MAX_LOG_LINES = 240;
 
   var $ = function (id) { return document.getElementById(id); };
   var els = {
@@ -221,9 +200,6 @@ details.advanced[open] summary::after{content:"－"}
     connBadge: $('connBadge'),
     codeInput: $('codeInput'),
     decodedHint: $('decodedHint'),
-    apiDetails: $('apiDetails'),
-    apiInput: $('apiInput'),
-    apiHint: $('apiHint'),
     connectBtn: $('connectBtn'),
     deviceType: $('deviceType'),
     deviceIp: $('deviceIp'),
@@ -233,7 +209,7 @@ details.advanced[open] summary::after{content:"－"}
     sendBtn: $('sendBtn'),
     disconnectBtn: $('disconnectBtn'),
     sendResult: $('sendResult'),
-    httpsNotice: $('httpsNotice'),
+    lnaNotice: $('lnaNotice'),
     logOutput: $('logOutput')
   };
 
@@ -248,10 +224,40 @@ details.advanced[open] summary::after{content:"－"}
 
   function addLog(message) {
     var now = new Date();
-    var time = now.toLocaleTimeString('zh-CN', { hour12: false });
+    var time = now.toLocaleTimeString('zh-CN', { hour12: false }) + '.' + String(now.getMilliseconds()).padStart(3, '0');
     state.logs.push('[' + time + '] ' + message);
-    if (state.logs.length > 120) state.logs.shift();
+    if (state.logs.length > MAX_LOG_LINES) state.logs.shift();
     els.logOutput.textContent = state.logs.join('\n');
+    els.logOutput.scrollTop = els.logOutput.scrollHeight;
+  }
+
+  function truncate(text, maxLength) {
+    var value = String(text == null ? '' : text);
+    if (value.length <= maxLength) return value;
+    return value.slice(0, maxLength) + '…（已截断，共 ' + value.length + ' 字符）';
+  }
+
+  function formatError(error) {
+    if (!error) return 'Unknown error';
+    var text = (error.name || 'Error') + ': ' + (error.message || String(error));
+    if (error.cause) {
+      text += ' | cause=' + (error.cause.message || String(error.cause));
+    }
+    return text;
+  }
+
+  function describeError(error) {
+    if (!error) return '未知错误';
+    if (error.name === 'AbortError') {
+      return '请求超时（' + REQUEST_TIMEOUT_MS + 'ms）。请检查 ESP32 是否在线、手机/电脑与设备是否在同一局域网。';
+    }
+    if (error.name === 'NotAllowedError' || /local network|local-network|permission/i.test(error.message || '')) {
+      return '局域网访问权限未授予。请在 Chrome 地址栏站点设置中允许「本地网络访问」后重试。原始错误：' + formatError(error);
+    }
+    if (error.name === 'TypeError') {
+      return '网络请求失败。请检查设备电源与 Wi-Fi、连接码是否正确，以及 Chrome 是否已允许本地网络访问。原始错误：' + formatError(error);
+    }
+    return formatError(error);
   }
 
   function setBadge(text, kind) {
@@ -298,63 +304,6 @@ details.advanced[open] summary::after{content:"－"}
     return { code: code, ip: ip };
   }
 
-  function normalizeApiBase(raw) {
-    var value = String(raw || '').trim();
-    if (!value) return '';
-    if (!/^https?:\/\//i.test(value)) {
-      value = (HTTPS_PAGE ? 'https://' : 'http://') + value;
-    }
-    value = value.replace(/\/+$/, '');
-    value = value.replace(/\/api(?:\/(?:info|status|command|scan|provision(?:\/status)?))?$/i, '');
-    return value.replace(/\/+$/, '');
-  }
-
-  function validateApiBase(base) {
-    if (!base) return '';
-    var parsed;
-    try {
-      parsed = new URL(base);
-    } catch (error) {
-      return 'API 地址格式不正确，请填写完整 URL';
-    }
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      return 'API 地址只支持 http:// 或 https://';
-    }
-    if (!parsed.hostname) return 'API 地址缺少主机名';
-    if (parsed.username || parsed.password) return 'API 地址不要包含用户名或密码';
-    if (HTTPS_PAGE && parsed.protocol === 'http:') {
-      return '当前页面是 HTTPS，不能访问 http:// 地址；请填写 https:// 隧道地址';
-    }
-    return '';
-  }
-
-  function targetApiBase(decoded) {
-    var custom = normalizeApiBase(els.apiInput.value);
-    return custom || ('http://' + decoded.ip);
-  }
-
-  function refreshApiHint() {
-    var custom = normalizeApiBase(els.apiInput.value);
-    if (!custom) {
-      if (HTTPS_PAGE) {
-        els.apiHint.className = 'hint warn';
-        els.apiHint.textContent = '当前是 HTTPS 页面：留空无法访问 http:// 局域网地址，浏览器会拦截。请填写 HTTPS 隧道地址。';
-      } else {
-        els.apiHint.className = 'hint';
-        els.apiHint.textContent = '留空时将使用连接码推导出的 http://局域网IP。';
-      }
-      return;
-    }
-    var error = validateApiBase(custom);
-    if (error) {
-      els.apiHint.className = 'hint error';
-      els.apiHint.textContent = error;
-    } else {
-      els.apiHint.className = 'hint ok';
-      els.apiHint.textContent = '将使用：' + custom;
-    }
-  }
-
   function updateDecoded() {
     var raw = els.codeInput.value;
     if (raw.length === 0) {
@@ -373,26 +322,17 @@ details.advanced[open] summary::after{content:"－"}
       els.decodedHint.textContent = decoded.error;
     } else {
       els.decodedHint.className = 'hint ok';
-      els.decodedHint.textContent = '目标局域网 IP：' + decoded.ip;
+      els.decodedHint.textContent = '目标局域网地址：http://' + decoded.ip;
     }
   }
 
-  function describeError(error) {
-    if (error && error.name === 'AbortError') {
-      return '请求超时（8 秒）。请检查 ESP32 是否在线、隧道是否有效。';
-    }
-    if (error instanceof TypeError) {
-      return '网络请求失败。请检查：ESP32 是否在线；HTTPS 隧道是否有效；HTTPS 页面不能访问 http:// 局域网地址；手机与设备/隧道是否可达。';
-    }
-    return (error && error.message) ? error.message : String(error);
-  }
-
-  async function fetchWithTimeout(url, options, timeoutMs) {
+  async function fetchWithTimeout(url, options) {
     var controller = new AbortController();
-    var timer = setTimeout(function () { controller.abort(); }, timeoutMs || 8000);
+    var timer = setTimeout(function () { controller.abort(); }, REQUEST_TIMEOUT_MS);
     try {
       return await fetch(url, Object.assign({}, options || {}, {
         signal: controller.signal,
+        targetAddressSpace: 'local',
         mode: 'cors',
         cache: 'no-store'
       }));
@@ -401,13 +341,29 @@ details.advanced[open] summary::after{content:"－"}
     }
   }
 
-  async function readJson(response) {
-    var text = await response.text();
-    if (!text) return {};
+  async function requestJson(method, url, options) {
+    var started = performance.now();
+    addLog('→ ' + method + ' ' + url);
     try {
-      return JSON.parse(text);
+      var response = await fetchWithTimeout(url, options);
+      var elapsed = Math.round(performance.now() - started);
+      var text = await response.text();
+      addLog('← ' + method + ' ' + url + ' · HTTP ' + response.status + ' · ' + elapsed + 'ms');
+      addLog('  响应内容：' + truncate(text, 2000));
+      var data = {};
+      if (text) {
+        try {
+          data = JSON.parse(text);
+        } catch (parseError) {
+          throw new Error('设备返回了非 JSON 响应（HTTP ' + response.status + '）');
+        }
+      }
+      return { response: response, data: data, text: text, elapsed: elapsed };
     } catch (error) {
-      throw new Error('设备返回了非 JSON 响应（HTTP ' + response.status + '）');
+      var failedAfter = Math.round(performance.now() - started);
+      addLog('✕ ' + method + ' ' + url + ' · ' + failedAfter + 'ms');
+      addLog('  原始错误：' + formatError(error));
+      throw error;
     }
   }
 
@@ -421,63 +377,40 @@ details.advanced[open] summary::after{content:"－"}
       return;
     }
 
-    var custom = normalizeApiBase(els.apiInput.value);
-    if (custom) {
-      var baseError = validateApiBase(custom);
-      if (baseError) {
-        els.apiHint.className = 'hint error';
-        els.apiHint.textContent = baseError;
-        addLog('连接取消：' + baseError);
-        return;
-      }
-    }
-    if (HTTPS_PAGE && !custom) {
-      var message = '当前页面是 HTTPS，浏览器会拦截 http://' + decoded.ip + ' 的请求。请填写 HTTPS 隧道地址，或改用本地 run.command 的 HTTP 页面。';
-      els.apiHint.className = 'hint error';
-      els.apiHint.textContent = message;
-      els.decodedHint.className = 'hint error';
-      els.decodedHint.textContent = message;
-      addLog('连接取消：' + message);
-      return;
-    }
-
-    var base = targetApiBase(decoded);
+    var base = 'http://' + decoded.ip;
     setBusy(true);
     setBadge('连接中', 'warn');
-    addLog('连接设备 ' + base + '/api/info');
-
+    setSendResult('连接结果：等待设备响应…', 'pending');
     try {
-      var response = await fetchWithTimeout(base + '/api/info', {}, 8000);
-      if (!response.ok) {
-        throw new Error('设备返回 HTTP ' + response.status);
+      var result = await requestJson('GET', base + '/api/info');
+      if (!result.response.ok) {
+        throw new Error('设备返回 HTTP ' + result.response.status);
       }
-      var data = await readJson(response);
-      if (data.success !== true) {
-        throw new Error(data.message || '设备未返回 success=true');
+      if (result.data.success !== true) {
+        throw new Error(result.data.message || '设备未返回 success=true');
       }
-      if (data.protocol !== 'oldking-esp32-test-v1') {
-        throw new Error('协议不匹配：' + (data.protocol || '缺失'));
+      if (result.data.protocol !== 'oldking-esp32-test-v1') {
+        throw new Error('协议不匹配：' + (result.data.protocol || '缺失'));
       }
-      if (data.ip && data.ip !== decoded.ip) {
-        throw new Error('设备返回 IP（' + data.ip + '）与连接码不一致');
+      if (result.data.ip && result.data.ip !== decoded.ip) {
+        throw new Error('设备返回 IP（' + result.data.ip + '）与连接码不一致');
       }
 
       state.ip = decoded.ip;
       state.code = decoded.code;
       state.apiBase = base;
-      state.device = data;
-      try { localStorage.setItem(STORAGE_KEY, custom); } catch (error) {}
+      state.device = result.data;
 
-      els.deviceType.textContent = data.device_type || '—';
-      els.deviceIp.textContent = data.ip || decoded.ip;
+      els.deviceType.textContent = result.data.device_type || '—';
+      els.deviceIp.textContent = result.data.ip || decoded.ip;
       els.deviceCode.textContent = decoded.code;
       els.deviceApi.textContent = base;
-      els.firmwareVersion.textContent = data.firmware_version || '—';
+      els.firmwareVersion.textContent = result.data.firmware_version || '—';
       els.connectPanel.classList.add('hidden');
       els.devicePanel.classList.remove('hidden');
       setBadge('已连接', 'ok');
       setSendResult('发送结果：等待发送', '');
-      addLog('连接成功 device=' + (data.device_id || '?') + ' ip=' + state.ip);
+      addLog('连接成功 device=' + (result.data.device_id || '?') + ' ip=' + state.ip);
     } catch (error) {
       state.ip = null;
       state.code = null;
@@ -486,7 +419,7 @@ details.advanced[open] summary::after{content:"－"}
       setBadge('未连接', 'idle');
       els.decodedHint.className = 'hint error';
       els.decodedHint.textContent = describeError(error);
-      addLog('连接失败：' + describeError(error));
+      setSendResult('连接失败：' + describeError(error), 'err');
     } finally {
       setBusy(false);
     }
@@ -498,28 +431,23 @@ details.advanced[open] summary::after{content:"－"}
     setBusy(true);
     setBadge('已连接', 'ok');
     setSendResult('发送结果：发送中…', 'pending');
-    addLog('POST ' + state.apiBase + '/api/command');
-
     try {
-      var response = await fetchWithTimeout(state.apiBase + '/api/command', {
+      var result = await requestJson('POST', state.apiBase + '/api/command', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ command: 'test_message' })
-      }, 8000);
-
-      var data = await readJson(response);
-      if (!response.ok || data.success !== true) {
-        var detail = data.message || data.error || ('HTTP ' + response.status);
+      });
+      if (!result.response.ok || result.data.success !== true) {
+        var detail = result.data.message || result.data.error || ('HTTP ' + result.response.status);
         throw new Error('设备拒绝指令：' + detail);
       }
 
-      var count = (typeof data.received_count === 'number') ? data.received_count : '未知';
+      var count = (typeof result.data.received_count === 'number') ? result.data.received_count : '未知';
       setSendResult('发送成功 · 接收次数：' + count, 'ok');
-      addLog('发送成功 received_count=' + count + ' http=' + response.status);
+      addLog('发送成功 received_count=' + count);
     } catch (error) {
       setBadge('不可达', 'err');
-      setSendResult('发送失败：' + describeError(error) + '。请检查设备与隧道，或点「断开连接」重新连接。', 'err');
-      addLog('发送失败：' + describeError(error));
+      setSendResult('发送失败：' + describeError(error), 'err');
     } finally {
       setBusy(false);
     }
@@ -527,7 +455,7 @@ details.advanced[open] summary::after{content:"－"}
 
   function disconnect() {
     if (state.busy) return;
-    addLog('断开连接（仅清除网页状态，不关闭 ESP32 或隧道）');
+    addLog('断开连接（仅清除网页状态，不关闭 ESP32 Wi-Fi）');
     state.ip = null;
     state.code = null;
     state.apiBase = null;
@@ -545,15 +473,8 @@ details.advanced[open] summary::after{content:"－"}
   function prefill() {
     try {
       var params = new URLSearchParams(window.location.search);
-      var queryApi = params.get('api');
-      var queryCode = params.get('code');
-      if (queryApi) {
-        els.apiInput.value = queryApi;
-      } else {
-        var stored = localStorage.getItem(STORAGE_KEY);
-        if (stored) els.apiInput.value = stored;
-      }
-      if (queryCode) els.codeInput.value = String(queryCode).toUpperCase().slice(0, 8);
+      var code = params.get('code');
+      if (code) els.codeInput.value = String(code).toUpperCase().slice(0, 8);
     } catch (error) {}
   }
 
@@ -564,9 +485,6 @@ details.advanced[open] summary::after{content:"－"}
     }
     updateDecoded();
   });
-
-  els.apiInput.addEventListener('input', refreshApiHint);
-  els.apiInput.addEventListener('change', refreshApiHint);
 
   els.codeInput.addEventListener('keydown', function (event) {
     if (event.key === 'Enter') {
@@ -579,15 +497,35 @@ details.advanced[open] summary::after{content:"－"}
   els.sendBtn.addEventListener('click', sendCommand);
   els.disconnectBtn.addEventListener('click', disconnect);
 
-  if (HTTPS_PAGE) {
-    els.httpsNotice.classList.remove('hidden');
-    els.apiDetails.open = true;
+  if (IS_HTTPS) {
+    els.lnaNotice.classList.remove('hidden');
   }
   prefill();
   updateDecoded();
-  refreshApiHint();
   setBusy(false);
-  addLog('页面已加载 protocol=' + window.location.protocol + '，等待输入连接码');
+
+  addLog('页面已加载：' + window.location.href);
+  addLog('页面版本：lna-2026-12-05');
+  addLog('协议=' + window.location.protocol + ' secureContext=' + window.isSecureContext);
+  addLog('UA=' + navigator.userAgent);
+  if (navigator.permissions && navigator.permissions.query) {
+    try {
+      navigator.permissions.query({ name: 'local-network' })
+        .then(function (permission) {
+          addLog('LNA 权限状态：' + permission.state);
+          permission.onchange = function () {
+            addLog('LNA 权限状态变化：' + permission.state);
+          };
+        })
+        .catch(function (error) {
+          addLog('LNA 权限查询不可用：' + formatError(error));
+        });
+    } catch (error) {
+      addLog('LNA 权限查询不可用：' + formatError(error));
+    }
+  } else {
+    addLog('浏览器不支持 navigator.permissions.query');
+  }
 })();
 </script>
 </body>

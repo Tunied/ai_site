@@ -2,57 +2,51 @@
 
 线上地址：`https://ai.oldking.wang/esp32/`
 
-这是第一阶段 ESP32 手机测试页的 GitHub Pages 版本。页面本身是纯静态 HTML，直接通过浏览器请求 ESP32 的局域网 HTTP API。
+这是第一阶段 ESP32 测试页的公网静态版本。页面本身只包含 HTML/CSS/JS，通过浏览器直接请求 ESP32 的局域网 HTTP API；不使用 HTTPS 隧道、反向代理、MQTT、WebSocket 中转、云函数或端口映射。
 
-## 两种使用方式
+## 工作原理
 
-### 1. 同一 Wi-Fi：局域网直连
+公网 HTTPS 页面访问局域网 `http://192.168.x.x` 时，Chrome 142 及以上版本会使用 **Local Network Access（LNA）**：
 
-手机与 ESP32 在同一个局域网时，用 Mac 上的 `run.command` 打开本地 HTTP 页面：
+1. 页面发起带 `targetAddressSpace: "local"` 的 `fetch` 请求。
+2. 浏览器弹出「查找并连接本地网络上的任何设备」权限提示；允许后请求才会发往 ESP32。
+3. 只有 ESP32 返回有效设备信息，页面才显示「设备已连接」。
+
+参考：<https://developer.chrome.com/blog/local-network-access>
+
+## 使用方式
+
+### 公网 HTTPS（GitHub Pages）
+
+1. 手机或电脑连接与 ESP32 相同的 Wi-Fi。
+2. Chrome 打开 <https://ai.oldking.wang/esp32/>。
+3. 输入 ESP32 屏幕上的 8 位连接码，点击「连接设备」。
+4. 浏览器询问局域网访问权限时选择允许。
+5. 连接成功后点击「发送」，ESP32 屏幕应显示「收到指令」。
+
+### Mac 本地 HTTP
 
 ```bash
 cd "/Users/eran/WorkGround/OldKingStudio/ESP32/修仙挂机桌宠/阶段验证/第一阶段"
 ./run.command
 ```
 
-在页面输入屏幕上的 8 位连接码即可。这种方式不经过 GitHub Pages，也不会有 HTTPS 混合内容问题。
+本地页面与线上页面使用同一份代码和相同的请求参数，只是本地 HTTP 页面不显示 LNA 权限说明。
 
-### 2. 外网 / HTTPS：Cloudflare Quick Tunnel
+## 浏览器要求
 
-GitHub Pages 强制 HTTPS。浏览器会拦截 HTTPS 页面访问 `http://192.168.x.x` 的请求（混合内容），所以不能把局域网 IP 的 HTTP 地址直接填进线上页面。
+- Mac / Android：Chrome 142 及以上。
+- iPhone Safari、iPhone Chrome 暂不作为本阶段验收条件。
+- 必须与 ESP32 处于同一局域网；公网页面只负责加载 UI，设备请求仍走局域网直连。
 
-在 Mac 上（与 ESP32 同一 Wi-Fi）启动一个临时 HTTPS 隧道：
+## 排错
 
-```bash
-# 安装一次
-brew install cloudflared
-
-# 把 ESP32 的 80 端口暴露为临时 HTTPS 地址
-cloudflared tunnel --url http://192.168.28.224
-```
-
-终端会输出类似：
-
-```text
-https://random-words.trycloudflare.com
-```
-
-把这个 `https://` 地址填入页面里的「设备 API 地址」，再输入连接码。手机使用蜂窝网络也能访问；页面请求先到 Cloudflare，再转发到家里的 ESP32。
-
-也可以直接用查询参数打开，省去手动填写：
-
-```text
-https://ai.oldking.wang/esp32/?api=https://random-words.trycloudflare.com&code=C0A81CE0
-```
-
-## 注意
-
-- Quick Tunnel 地址是临时的，关闭 `cloudflared` 就失效；重启后会得到新地址。
-- 隧道会把 ESP32 的 HTTP API 暴露到公网。当前设备只有连接码定位，没有真正的身份认证；测试结束请立即停止隧道，不要长期开放。
-- 设备 IP 变化时，隧道命令里的 `192.168.28.224` 要换成屏幕/串口显示的当前 IP。
-- 页面里的「连接码」仍然用于校验设备返回的 IP，避免隧道指向了错误的设备。
+- 一直停在「连接中」：确认 ESP32 在线、IP 未变化、手机/电脑与设备在同一 Wi-Fi；查看页面日志中的请求地址、耗时和浏览器原始错误。
+- 没有权限弹窗且请求失败：在 Chrome 网站设置中检查该站点的「本地网络」权限，或清除站点权限后重试。
+- 页面仍是旧版：GitHub Pages 有约 10 分钟缓存，可用 `https://ai.oldking.wang/esp32/?v=lna` 强制刷新。
+- 设备 IP 变化：连接码会校验返回的设备 IP，需使用屏幕/串口显示的当前 IP 对应的连接码。
 
 ## 文件
 
 - `index.html`：单文件页面，无外部依赖。
-- 页面逻辑与本地 `阶段验证/第一阶段/web/index.html` 一致，额外支持 HTTPS 隧道地址和混合内容提示。
+- 本地副本：`阶段验证/第一阶段/web/index.html`。
