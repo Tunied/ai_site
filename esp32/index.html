@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071018">
+<title>ESP32 通讯测试 · Old King Lab</title>
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#071018;
+  --card:#0d1c29;
+  --card-2:#102433;
+  --line:#1e3a4f;
+  --text:#eaf6ff;
+  --muted:#8fb3c9;
+  --cyan:#00d5f0;
+  --cyan-soft:#7fe9f7;
+  --green:#4ade80;
+  --yellow:#ffd75e;
+  --red:#ff8f8f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  background:
+    radial-gradient(900px 420px at 50% -160px, rgba(0,213,240,.16), transparent 70%),
+    var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans CJK SC",sans-serif;
+  padding:max(18px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom));
+}
+.app{max-width:480px;margin:0 auto}
+.hero{padding:10px 4px 20px}
+.eyebrow{color:var(--cyan-soft);font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px}
+h1{font-size:30px;line-height:1.15;margin:0 0 8px;letter-spacing:.01em}
+.sub{color:var(--muted);font-size:14px;line-height:1.6;margin:0}
+.card{
+  background:linear-gradient(180deg,rgba(255,255,255,.025),transparent 45%),var(--card);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:18px;
+  margin-bottom:14px;
+  box-shadow:0 16px 40px rgba(0,0,0,.18);
+}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+h2{font-size:18px;margin:0}
+.badge{
+  display:inline-flex;align-items:center;
+  min-height:28px;padding:0 11px;border-radius:999px;
+  font-size:12px;font-weight:700;letter-spacing:.03em;
+  border:1px solid transparent;white-space:nowrap;
+}
+.badge.idle{color:var(--muted);background:#122838;border-color:#24465d}
+.badge.warn{color:#1a1200;background:var(--yellow)}
+.badge.ok{color:#032013;background:var(--green)}
+.badge.err{color:#2a0505;background:var(--red)}
+label{display:block;color:var(--muted);font-size:13px;margin:0 0 8px}
+input{
+  width:100%;min-height:56px;border-radius:14px;
+  border:1px solid #2a4a61;background:#08141e;color:var(--text);
+  padding:0 16px;font-size:22px;font-weight:700;
+  letter-spacing:.16em;text-transform:uppercase;
+  outline:none;
+}
+input::placeholder{color:#54758a;font-weight:500;letter-spacing:.04em}
+input:focus{border-color:var(--cyan);box-shadow:0 0 0 4px rgba(0,213,240,.16)}
+input[type="url"]{font-size:14px;font-weight:500;letter-spacing:0;text-transform:none}
+button{
+  min-height:54px;border-radius:14px;border:0;
+  font:inherit;font-size:16px;font-weight:700;cursor:pointer;
+  transition:transform .08s ease,opacity .15s ease;
+}
+button:active:not(:disabled){transform:scale(.99)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.primary{width:100%;margin-top:16px;background:var(--cyan);color:#021116}
+.secondary{width:100%;background:#173247;color:#d7efff;border:1px solid #2a4a61}
+.actions{display:grid;gap:10px;margin-top:18px}
+.actions .primary{margin-top:0}
+.hint{color:var(--muted);font-size:13px;line-height:1.6;margin:10px 2px 0}
+.hint.error{color:var(--red)}
+.hint.ok{color:var(--green)}
+.hint.warn{color:var(--yellow)}
+.hidden{display:none!important}
+.notice{
+  display:flex;gap:10px;align-items:flex-start;
+  background:rgba(255,215,94,.08);
+  border:1px solid rgba(255,215,94,.32);
+  color:#ffe7a3;border-radius:14px;padding:14px 15px;margin:0 0 14px;
+  font-size:13px;line-height:1.65;
+}
+.notice strong{color:var(--yellow);white-space:nowrap}
+.notice span{min-width:0}
+.facts{margin:0;border-top:1px solid var(--line)}
+.facts > div{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}
+dt{color:var(--muted);font-size:13px;flex:0 0 auto}
+dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;color:var(--cyan-soft)}
+.result{
+  margin-top:14px;padding:14px;border-radius:12px;
+  background:var(--card-2);border:1px solid var(--line);
+  color:var(--muted);font-size:14px;line-height:1.5;
+}
+.result.ok{color:var(--green);border-color:rgba(74,222,128,.35);background:rgba(74,222,128,.07)}
+.result.err{color:var(--red);border-color:rgba(255,143,143,.35);background:rgba(255,143,143,.07)}
+.result.pending{color:var(--yellow);border-color:rgba(255,215,94,.35);background:rgba(255,215,94,.06)}
+.guide ol{margin:0;padding-left:20px;color:#c7dfec;font-size:14px;line-height:1.85}
+.guide li::marker{color:var(--cyan)}
+.guide p{color:var(--muted);font-size:13px;line-height:1.7}
+.guide code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:#08141e;border:1px solid var(--line);border-radius:6px;padding:1px 5px;color:var(--cyan-soft);word-break:break-all}
+.guide pre{margin:10px 0;padding:12px;border-radius:10px;background:#08141e;border:1px solid var(--line);color:var(--cyan-soft);font-size:12px;line-height:1.6;overflow:auto;white-space:pre-wrap;word-break:break-all}
+details.advanced{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+details.advanced summary{cursor:pointer;color:#c7dfec;font-size:14px;font-weight:650;list-style:none}
+details.advanced summary::-webkit-details-marker{display:none}
+details.advanced summary::after{content:"＋";float:right;color:var(--muted)}
+details.advanced[open] summary::after{content:"－"}
+.advanced-body{padding-top:14px}
+.advanced-body label{margin-top:0}
+.field-note{display:block;color:#5f7f92;font-size:12px;line-height:1.5;margin-top:6px}
+.logs{background:#08131d;border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden}
+.logs summary{cursor:pointer;padding:14px 16px;color:#a9c9dc;font-size:14px;font-weight:600;list-style:none}
+.logs summary::-webkit-details-marker{display:none}
+.logs summary::after{content:"＋";float:right;color:var(--muted)}
+.logs[open] summary::after{content:"－"}
+.logs pre{margin:0;padding:0 16px 16px;max-height:240px;overflow:auto;color:#8ea9ba;font-size:11.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+.foot{color:#5f7f92;font-size:12px;text-align:center;line-height:1.7;padding:8px 12px 0}
+@media (min-width:720px){
+  body{padding-top:48px}
+  h1{font-size:34px}
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="hero">
+    <div class="eyebrow">OldKing Studio · Stage 1</div>
+    <h1>ESP32 通讯测试</h1>
+    <p class="sub">GitHub Pages 版。手机浏览器直连 ESP32；HTTPS 页面访问局域网 HTTP 设备需要 HTTPS 隧道。</p>
+  </header>
+
+  <div id="httpsNotice" class="notice hidden">
+    <strong>HTTPS 页面</strong>
+    <span>浏览器会拦截 HTTPS 页面访问 <code>http://192.168.x.x</code> 的请求。同一 Wi-Fi 直连请用本地 <code>run.command</code> 的 HTTP 页面；外网测试请在下方填写 HTTPS 隧道地址。</span>
+  </div>
+
+  <section id="connectPanel" class="card">
+    <div class="card-head">
+      <h2>连接设备</h2>
+      <span id="connBadge" class="badge idle">未连接</span>
+    </div>
+    <label for="codeInput">设备连接码</label>
+    <input id="codeInput" inputmode="text" autocomplete="off" autocapitalize="characters"
+           spellcheck="false" maxlength="8" placeholder="例如 C0A81CE0">
+    <p id="decodedHint" class="hint">输入 ESP32 屏幕上的 8 位连接码</p>
+
+    <details id="apiDetails" class="advanced">
+      <summary>外网 / HTTPS 隧道设置</summary>
+      <div class="advanced-body">
+        <label for="apiInput">设备 API 地址（可选）</label>
+        <input id="apiInput" type="url" inputmode="url" autocomplete="off"
+               placeholder="https://xxxx.trycloudflare.com">
+        <span class="field-note">留空时用连接码推导 <code>http://局域网IP</code>；GitHub Pages 的 HTTPS 页面必须填写以 <code>https://</code> 开头的隧道地址。</span>
+        <p id="apiHint" class="hint">正在检查页面协议…</p>
+      </div>
+    </details>
+
+    <button id="connectBtn" class="primary" type="button">连接设备</button>
+  </section>
+
+  <section id="devicePanel" class="card hidden">
+    <div class="card-head">
+      <h2>设备</h2>
+      <span class="badge ok">已连接</span>
+    </div>
+    <dl class="facts">
+      <div><dt>设备</dt><dd id="deviceType">—</dd></div>
+      <div><dt>IP</dt><dd id="deviceIp">—</dd></div>
+      <div><dt>连接码</dt><dd id="deviceCode" class="mono">—</dd></div>
+      <div><dt>API</dt><dd id="deviceApi" class="mono">—</dd></div>
+      <div><dt>固件</dt><dd id="firmwareVersion">—</dd></div>
+    </dl>
+    <div class="actions">
+      <button id="sendBtn" class="primary" type="button">发送</button>
+      <button id="disconnectBtn" class="secondary" type="button">断开连接</button>
+    </div>
+    <div id="sendResult" class="result">发送结果：等待发送</div>
+    <p class="hint">「已连接」表示最近一次访问成功，并不代表存在持续 TCP / WebSocket 连接。</p>
+  </section>
+
+  <section class="card guide">
+    <h2>HTTPS / 外网怎么用</h2>
+    <ol>
+      <li><strong>同一 Wi-Fi（推荐）：</strong>用 Mac 上的 <code>run.command</code> 打开 HTTP 页面，输入连接码直连，不需要 API 地址。</li>
+      <li><strong>GitHub Pages：</strong>本页是 HTTPS，浏览器不允许直接请求 <code>http://192.168.x.x</code>。不要在这里填局域网 IP 的 HTTP 地址。</li>
+      <li><strong>外网 / HTTPS：</strong>在 Mac 上把 ESP32 的 80 端口通过 HTTPS 隧道暴露，得到一个 <code>https://…</code> 地址，填到上面的「设备 API 地址」。</li>
+    </ol>
+    <p>Cloudflare Quick Tunnel 示例（Mac 与 ESP32 在同一 Wi-Fi）：</p>
+    <pre>cloudflared tunnel --url http://192.168.28.224</pre>
+    <p>把终端输出的 <code>https://….trycloudflare.com</code> 填入上面的地址。隧道地址是临时的，关闭终端即失效；测试结束后请停止隧道，避免把设备 API 暴露在公网。</p>
+  </section>
+
+  <details class="logs">
+    <summary>调试日志</summary>
+    <pre id="logOutput"></pre>
+  </details>
+
+  <footer class="foot">仅用于可信网络测试 · 连接码只用于定位设备，不是密码或身份认证</footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var HTTPS_PAGE = window.location.protocol === 'https:';
+  var STORAGE_KEY = 'oldking-esp32-api-base';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var els = {
+    connectPanel: $('connectPanel'),
+    devicePanel: $('devicePanel'),
+    connBadge: $('connBadge'),
+    codeInput: $('codeInput'),
+    decodedHint: $('decodedHint'),
+    apiDetails: $('apiDetails'),
+    apiInput: $('apiInput'),
+    apiHint: $('apiHint'),
+    connectBtn: $('connectBtn'),
+    deviceType: $('deviceType'),
+    deviceIp: $('deviceIp'),
+    deviceCode: $('deviceCode'),
+    deviceApi: $('deviceApi'),
+    firmwareVersion: $('firmwareVersion'),
+    sendBtn: $('sendBtn'),
+    disconnectBtn: $('disconnectBtn'),
+    sendResult: $('sendResult'),
+    httpsNotice: $('httpsNotice'),
+    logOutput: $('logOutput')
+  };
+
+  var state = {
+    ip: null,
+    code: null,
+    apiBase: null,
+    device: null,
+    busy: false,
+    logs: []
+  };
+
+  function addLog(message) {
+    var now = new Date();
+    var time = now.toLocaleTimeString('zh-CN', { hour12: false });
+    state.logs.push('[' + time + '] ' + message);
+    if (state.logs.length > 120) state.logs.shift();
+    els.logOutput.textContent = state.logs.join('\n');
+  }
+
+  function setBadge(text, kind) {
+    els.connBadge.textContent = text;
+    els.connBadge.className = 'badge ' + kind;
+  }
+
+  function setSendResult(text, kind) {
+    els.sendResult.textContent = text;
+    els.sendResult.className = 'result' + (kind ? ' ' + kind : '');
+  }
+
+  function setBusy(value) {
+    state.busy = value;
+    els.connectBtn.disabled = value;
+    els.sendBtn.disabled = value || !state.apiBase;
+    els.disconnectBtn.disabled = value;
+  }
+
+  function isPrivateIPv4(ip) {
+    var parts = ip.split('.').map(Number);
+    if (parts.length !== 4) return false;
+    for (var i = 0; i < 4; i += 1) {
+      if (!Number.isInteger(parts[i]) || parts[i] < 0 || parts[i] > 255) return false;
+    }
+    if (parts[0] === 10) return true;
+    if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
+    if (parts[0] === 192 && parts[1] === 168) return true;
+    return false;
+  }
+
+  function decodeCode(raw) {
+    var code = String(raw || '').replace(/\s+/g, '').toUpperCase();
+    if (!/^[0-9A-F]{8}$/.test(code)) {
+      return { error: '连接码必须是 8 位十六进制字符（0–9、A–F）' };
+    }
+    var bytes = [0, 2, 4, 6].map(function (index) {
+      return parseInt(code.slice(index, index + 2), 16);
+    });
+    var ip = bytes.join('.');
+    if (!isPrivateIPv4(ip)) {
+      return { error: '该连接码不是局域网地址，已拒绝访问' };
+    }
+    return { code: code, ip: ip };
+  }
+
+  function normalizeApiBase(raw) {
+    var value = String(raw || '').trim();
+    if (!value) return '';
+    if (!/^https?:\/\//i.test(value)) {
+      value = (HTTPS_PAGE ? 'https://' : 'http://') + value;
+    }
+    value = value.replace(/\/+$/, '');
+    value = value.replace(/\/api(?:\/(?:info|status|command|scan|provision(?:\/status)?))?$/i, '');
+    return value.replace(/\/+$/, '');
+  }
+
+  function validateApiBase(base) {
+    if (!base) return '';
+    var parsed;
+    try {
+      parsed = new URL(base);
+    } catch (error) {
+      return 'API 地址格式不正确，请填写完整 URL';
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return 'API 地址只支持 http:// 或 https://';
+    }
+    if (!parsed.hostname) return 'API 地址缺少主机名';
+    if (parsed.username || parsed.password) return 'API 地址不要包含用户名或密码';
+    if (HTTPS_PAGE && parsed.protocol === 'http:') {
+      return '当前页面是 HTTPS，不能访问 http:// 地址；请填写 https:// 隧道地址';
+    }
+    return '';
+  }
+
+  function targetApiBase(decoded) {
+    var custom = normalizeApiBase(els.apiInput.value);
+    return custom || ('http://' + decoded.ip);
+  }
+
+  function refreshApiHint() {
+    var custom = normalizeApiBase(els.apiInput.value);
+    if (!custom) {
+      if (HTTPS_PAGE) {
+        els.apiHint.className = 'hint warn';
+        els.apiHint.textContent = '当前是 HTTPS 页面：留空无法访问 http:// 局域网地址，浏览器会拦截。请填写 HTTPS 隧道地址。';
+      } else {
+        els.apiHint.className = 'hint';
+        els.apiHint.textContent = '留空时将使用连接码推导出的 http://局域网IP。';
+      }
+      return;
+    }
+    var error = validateApiBase(custom);
+    if (error) {
+      els.apiHint.className = 'hint error';
+      els.apiHint.textContent = error;
+    } else {
+      els.apiHint.className = 'hint ok';
+      els.apiHint.textContent = '将使用：' + custom;
+    }
+  }
+
+  function updateDecoded() {
+    var raw = els.codeInput.value;
+    if (raw.length === 0) {
+      els.decodedHint.className = 'hint';
+      els.decodedHint.textContent = '输入 ESP32 屏幕上的 8 位连接码';
+      return;
+    }
+    if (raw.length < 8) {
+      els.decodedHint.className = 'hint';
+      els.decodedHint.textContent = '还需要输入 ' + (8 - raw.length) + ' 位';
+      return;
+    }
+    var decoded = decodeCode(raw);
+    if (decoded.error) {
+      els.decodedHint.className = 'hint error';
+      els.decodedHint.textContent = decoded.error;
+    } else {
+      els.decodedHint.className = 'hint ok';
+      els.decodedHint.textContent = '目标局域网 IP：' + decoded.ip;
+    }
+  }
+
+  function describeError(error) {
+    if (error && error.name === 'AbortError') {
+      return '请求超时（8 秒）。请检查 ESP32 是否在线、隧道是否有效。';
+    }
+    if (error instanceof TypeError) {
+      return '网络请求失败。请检查：ESP32 是否在线；HTTPS 隧道是否有效；HTTPS 页面不能访问 http:// 局域网地址；手机与设备/隧道是否可达。';
+    }
+    return (error && error.message) ? error.message : String(error);
+  }
+
+  async function fetchWithTimeout(url, options, timeoutMs) {
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, timeoutMs || 8000);
+    try {
+      return await fetch(url, Object.assign({}, options || {}, {
+        signal: controller.signal,
+        mode: 'cors',
+        cache: 'no-store'
+      }));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function readJson(response) {
+    var text = await response.text();
+    if (!text) return {};
+    try {
+      return JSON.parse(text);
+    } catch (error) {
+      throw new Error('设备返回了非 JSON 响应（HTTP ' + response.status + '）');
+    }
+  }
+
+  async function connect() {
+    if (state.busy) return;
+    var decoded = decodeCode(els.codeInput.value);
+    if (decoded.error) {
+      els.decodedHint.className = 'hint error';
+      els.decodedHint.textContent = decoded.error;
+      addLog('连接取消：' + decoded.error);
+      return;
+    }
+
+    var custom = normalizeApiBase(els.apiInput.value);
+    if (custom) {
+      var baseError = validateApiBase(custom);
+      if (baseError) {
+        els.apiHint.className = 'hint error';
+        els.apiHint.textContent = baseError;
+        addLog('连接取消：' + baseError);
+        return;
+      }
+    }
+    if (HTTPS_PAGE && !custom) {
+      var message = '当前页面是 HTTPS，浏览器会拦截 http://' + decoded.ip + ' 的请求。请填写 HTTPS 隧道地址，或改用本地 run.command 的 HTTP 页面。';
+      els.apiHint.className = 'hint error';
+      els.apiHint.textContent = message;
+      els.decodedHint.className = 'hint error';
+      els.decodedHint.textContent = message;
+      addLog('连接取消：' + message);
+      return;
+    }
+
+    var base = targetApiBase(decoded);
+    setBusy(true);
+    setBadge('连接中', 'warn');
+    addLog('连接设备 ' + base + '/api/info');
+
+    try {
+      var response = await fetchWithTimeout(base + '/api/info', {}, 8000);
+      if (!response.ok) {
+        throw new Error('设备返回 HTTP ' + response.status);
+      }
+      var data = await readJson(response);
+      if (data.success !== true) {
+        throw new Error(data.message || '设备未返回 success=true');
+      }
+      if (data.protocol !== 'oldking-esp32-test-v1') {
+        throw new Error('协议不匹配：' + (data.protocol || '缺失'));
+      }
+      if (data.ip && data.ip !== decoded.ip) {
+        throw new Error('设备返回 IP（' + data.ip + '）与连接码不一致');
+      }
+
+      state.ip = decoded.ip;
+      state.code = decoded.code;
+      state.apiBase = base;
+      state.device = data;
+      try { localStorage.setItem(STORAGE_KEY, custom); } catch (error) {}
+
+      els.deviceType.textContent = data.device_type || '—';
+      els.deviceIp.textContent = data.ip || decoded.ip;
+      els.deviceCode.textContent = decoded.code;
+      els.deviceApi.textContent = base;
+      els.firmwareVersion.textContent = data.firmware_version || '—';
+      els.connectPanel.classList.add('hidden');
+      els.devicePanel.classList.remove('hidden');
+      setBadge('已连接', 'ok');
+      setSendResult('发送结果：等待发送', '');
+      addLog('连接成功 device=' + (data.device_id || '?') + ' ip=' + state.ip);
+    } catch (error) {
+      state.ip = null;
+      state.code = null;
+      state.apiBase = null;
+      state.device = null;
+      setBadge('未连接', 'idle');
+      els.decodedHint.className = 'hint error';
+      els.decodedHint.textContent = describeError(error);
+      addLog('连接失败：' + describeError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendCommand() {
+    if (state.busy || !state.apiBase) return;
+
+    setBusy(true);
+    setBadge('已连接', 'ok');
+    setSendResult('发送结果：发送中…', 'pending');
+    addLog('POST ' + state.apiBase + '/api/command');
+
+    try {
+      var response = await fetchWithTimeout(state.apiBase + '/api/command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command: 'test_message' })
+      }, 8000);
+
+      var data = await readJson(response);
+      if (!response.ok || data.success !== true) {
+        var detail = data.message || data.error || ('HTTP ' + response.status);
+        throw new Error('设备拒绝指令：' + detail);
+      }
+
+      var count = (typeof data.received_count === 'number') ? data.received_count : '未知';
+      setSendResult('发送成功 · 接收次数：' + count, 'ok');
+      addLog('发送成功 received_count=' + count + ' http=' + response.status);
+    } catch (error) {
+      setBadge('不可达', 'err');
+      setSendResult('发送失败：' + describeError(error) + '。请检查设备与隧道，或点「断开连接」重新连接。', 'err');
+      addLog('发送失败：' + describeError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function disconnect() {
+    if (state.busy) return;
+    addLog('断开连接（仅清除网页状态，不关闭 ESP32 或隧道）');
+    state.ip = null;
+    state.code = null;
+    state.apiBase = null;
+    state.device = null;
+    els.devicePanel.classList.add('hidden');
+    els.connectPanel.classList.remove('hidden');
+    setBadge('未连接', 'idle');
+    setSendResult('发送结果：等待发送', '');
+    els.decodedHint.className = 'hint';
+    els.decodedHint.textContent = '输入 ESP32 屏幕上的 8 位连接码';
+    els.codeInput.focus();
+    setBusy(false);
+  }
+
+  function prefill() {
+    try {
+      var params = new URLSearchParams(window.location.search);
+      var queryApi = params.get('api');
+      var queryCode = params.get('code');
+      if (queryApi) {
+        els.apiInput.value = queryApi;
+      } else {
+        var stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) els.apiInput.value = stored;
+      }
+      if (queryCode) els.codeInput.value = String(queryCode).toUpperCase().slice(0, 8);
+    } catch (error) {}
+  }
+
+  els.codeInput.addEventListener('input', function () {
+    var cleaned = els.codeInput.value.replace(/[^0-9a-fA-F]/g, '').toUpperCase().slice(0, 8);
+    if (els.codeInput.value !== cleaned) {
+      els.codeInput.value = cleaned;
+    }
+    updateDecoded();
+  });
+
+  els.apiInput.addEventListener('input', refreshApiHint);
+  els.apiInput.addEventListener('change', refreshApiHint);
+
+  els.codeInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      connect();
+    }
+  });
+
+  els.connectBtn.addEventListener('click', connect);
+  els.sendBtn.addEventListener('click', sendCommand);
+  els.disconnectBtn.addEventListener('click', disconnect);
+
+  if (HTTPS_PAGE) {
+    els.httpsNotice.classList.remove('hidden');
+    els.apiDetails.open = true;
+  }
+  prefill();
+  updateDecoded();
+  refreshApiHint();
+  setBusy(false);
+  addLog('页面已加载 protocol=' + window.location.protocol + '，等待输入连接码');
+})();
+</script>
+</body>
+</html>

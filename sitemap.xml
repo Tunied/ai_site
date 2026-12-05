@@ -47,5 +47,11 @@
   <url><loc>https://ai.oldking.wang/coordscribe/</loc></url>
   <url><loc>https://ai.oldking.wang/coordscribe3d/</loc></url>
   <url><loc>https://ai.oldking.wang/LowPolyPaletteEditor/</loc></url>
-  <url><loc>https://ai.oldking.wang/CE_ExtractionMaskPainter/</loc></url>
+  <url>
+    <loc>https://ai.oldking.wang/esp32/</loc>
+    <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://ai.oldking.wang/CE_ExtractionMaskPainter/</loc>
+  </url>
 </urlset>
