@@ -128,9 +128,9 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
 <body>
 <main class="app">
   <header class="hero">
-    <div class="eyebrow">OldKing Studio · Stage 1</div>
+    <div class="eyebrow">OldKing Studio · Wi-Fi 双向测试</div>
     <h1>ESP32 通讯测试</h1>
-    <p class="sub">公网 HTTPS 页面直接访问局域网 ESP32。Chrome 142+ 使用 Local Network Access；iPhone 可用「发送 IOS」顶层跳转，不需要切换 Wi-Fi。</p>
+    <p class="sub">通过家庭 Wi-Fi 连接桌宠。手机发送指令，设备返回响应并持续更新运行状态，无需 USB 数据线。</p>
   </header>
 
   <div id="iosNotice" class="notice hidden">
@@ -160,7 +160,7 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
   <section id="devicePanel" class="card hidden">
     <div class="card-head">
       <h2>设备</h2>
-      <span class="badge ok">已连接</span>
+      <span id="deviceBadge" class="badge ok">已连接</span>
     </div>
     <dl class="facts">
       <div><dt>设备</dt><dd id="deviceType">—</dd></div>
@@ -168,14 +168,19 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
       <div><dt>连接码</dt><dd id="deviceCode" class="mono">—</dd></div>
       <div><dt>请求地址</dt><dd id="deviceApi" class="mono">—</dd></div>
       <div><dt>固件</dt><dd id="firmwareVersion">—</dd></div>
+      <div><dt>ESP32 运行时间</dt><dd id="uptime">—</dd></div>
+      <div><dt>设备接收次数</dt><dd id="receivedCount">—</dd></div>
+      <div><dt>设备 BOOT 短按次数</dt><dd id="buttonCount">—</dd></div>
+      <div><dt>设备屏幕状态</dt><dd id="displayState">—</dd></div>
+      <div><dt>最近收到设备数据</dt><dd id="lastUpdate">—</dd></div>
     </dl>
     <div class="actions">
-      <button id="sendBtn" class="primary" type="button">发送</button>
+      <button id="sendBtn" class="primary" type="button">发送测试指令</button>
       <button id="sendIosBtn" class="secondary ios-fallback" type="button">发送 IOS</button>
       <button id="disconnectBtn" class="secondary" type="button">断开连接</button>
     </div>
     <div id="sendResult" class="result">发送结果：等待发送</div>
-    <p class="hint">「已连接」表示设备对最近一次 `/api/info` 返回了有效响应，并不代表存在持续 TCP / WebSocket 连接。</p>
+    <p class="hint">连接后每秒从 ESP32 读取一次数据。请观察运行时间持续增长，或短按设备 BOOT 键（不要长按），验证设备到手机的数据方向。</p>
   </section>
 
   <section class="card guide">
@@ -184,7 +189,7 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
       <li>手机或电脑与 ESP32 连接同一个局域网。</li>
       <li>打开本页，输入 ESP32 屏幕上的 8 位连接码。</li>
       <li>点击「连接设备」；Chrome 142+ 若弹出局域网访问权限，选择「允许」。</li>
-      <li>点击「发送」，ESP32 屏幕显示「收到指令」约 3 秒，页面显示设备返回的接收次数。</li>
+      <li>点击「发送测试指令」，ESP32 屏幕显示「收到指令」约 3 秒，手机显示设备返回的接收次数。运行时间与 BOOT 短按次数会持续更新。</li>
       <li>iPhone Safari/Chrome：连接码默认已填，可直接点「发送 IOS」；浏览器会跳到 ESP32 内置页并自动发送，3 秒后返回本页。</li>
     </ol>
     <p>本页同时支持 Mac 本地 HTTP 服务和 GitHub Pages 公网 HTTPS 服务。HTTPS 页面直接请求 <code>http://192.168.x.x</code>，由 Chrome Local Network Access 权限控制，不使用隧道、反向代理或中转服务器。</p>
@@ -213,6 +218,12 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
     connectPanel: $('connectPanel'),
     devicePanel: $('devicePanel'),
     connBadge: $('connBadge'),
+    deviceBadge: $('deviceBadge'),
+    uptime: $('uptime'),
+    receivedCount: $('receivedCount'),
+    buttonCount: $('buttonCount'),
+    displayState: $('displayState'),
+    lastUpdate: $('lastUpdate'),
     codeInput: $('codeInput'),
     decodedHint: $('decodedHint'),
     connectBtn: $('connectBtn'),
@@ -238,6 +249,8 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
     apiBase: null,
     device: null,
     busy: false,
+    statusTimer: null,
+    statusPending: false,
     logs: []
   };
 
@@ -285,6 +298,8 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
   function setBadge(text, kind) {
     els.connBadge.textContent = text;
     els.connBadge.className = 'badge ' + kind;
+    els.deviceBadge.textContent = text;
+    els.deviceBadge.className = 'badge ' + kind;
   }
 
   function setSendResult(text, kind) {
@@ -350,9 +365,9 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
     els.iosFallbackBtn.disabled = !valid;
   }
 
-  async function fetchWithTimeout(url, options) {
+  async function fetchWithTimeout(url, options, timeoutMs) {
     var controller = new AbortController();
-    var timer = setTimeout(function () { controller.abort(); }, REQUEST_TIMEOUT_MS);
+    var timer = setTimeout(function () { controller.abort(); }, timeoutMs || REQUEST_TIMEOUT_MS);
     try {
       return await fetch(url, Object.assign({}, options || {}, {
         signal: controller.signal,
@@ -365,15 +380,17 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
     }
   }
 
-  async function requestJson(method, url, options) {
+  async function requestJson(method, url, options, quiet, timeoutMs) {
     var started = performance.now();
-    addLog('→ ' + method + ' ' + url);
+    if (!quiet) addLog('→ ' + method + ' ' + url);
     try {
-      var response = await fetchWithTimeout(url, options);
+      var response = await fetchWithTimeout(url, options, timeoutMs);
       var elapsed = Math.round(performance.now() - started);
       var text = await response.text();
-      addLog('← ' + method + ' ' + url + ' · HTTP ' + response.status + ' · ' + elapsed + 'ms');
-      addLog('  响应内容：' + truncate(text, 2000));
+      if (!quiet || !response.ok) {
+        addLog('← ' + method + ' ' + url + ' · HTTP ' + response.status + ' · ' + elapsed + 'ms');
+        addLog('  响应内容：' + truncate(text, 2000));
+      }
       var data = {};
       if (text) {
         try {
@@ -423,7 +440,7 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
     setBadge('连接中', 'warn');
     setSendResult('连接结果：等待设备响应…', 'pending');
     try {
-      var result = await requestJson('GET', base + '/api/info');
+      var result = await requestJson('GET', base + '/api/info', undefined, false, 30000);
       if (!result.response.ok) {
         throw new Error('设备返回 HTTP ' + result.response.status);
       }
@@ -455,6 +472,7 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
       setBadge('已连接', 'ok');
       setSendResult('发送结果：等待发送', '');
       addLog('连接成功 device=' + (result.data.device_id || '?') + ' ip=' + state.ip);
+      startStatusPolling();
     } catch (error) {
       state.ip = null;
       state.code = null;
@@ -487,6 +505,7 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
       }
 
       var count = (typeof result.data.received_count === 'number') ? result.data.received_count : '未知';
+      els.receivedCount.textContent = count;
       setSendResult('发送成功 · 接收次数：' + count, 'ok');
       addLog('发送成功 received_count=' + count);
     } catch (error) {
@@ -497,9 +516,49 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
     }
   }
 
+  async function refreshStatus() {
+    if (!state.apiBase || state.busy || state.statusPending) return;
+    var device = state.device;
+    var base = state.apiBase;
+    state.statusPending = true;
+    try {
+      var result = await requestJson('GET', base + '/api/status', undefined, true);
+      if (state.device !== device) return;
+      if (!result.response.ok || result.data.success !== true) {
+        throw new Error('读取设备状态失败 HTTP ' + result.response.status);
+      }
+      var data = result.data;
+      var previousButtons = els.buttonCount.textContent;
+      els.uptime.textContent = typeof data.uptime_ms === 'number' ? Math.floor(data.uptime_ms / 1000) + ' 秒' : '旧版固件';
+      els.receivedCount.textContent = data.received_count;
+      els.buttonCount.textContent = typeof data.button_count === 'number' ? data.button_count : '旧版固件';
+      var labels = { waiting: '等待指令', received: '收到指令', provisioning: '配网中', offline: '离线' };
+      els.displayState.textContent = labels[data.display_state] || data.display_state || '—';
+      els.lastUpdate.textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      if (previousButtons !== '—' && previousButtons !== els.buttonCount.textContent) {
+        addLog('← ESP32 BOOT 短按次数：' + els.buttonCount.textContent);
+      }
+      setBadge('已连接', 'ok');
+    } catch (error) {
+      if (state.device === device) {
+        setBadge('连接中断，重试中', 'err');
+      }
+    } finally {
+      state.statusPending = false;
+    }
+  }
+
+  function startStatusPolling() {
+    clearInterval(state.statusTimer);
+    state.statusTimer = setInterval(refreshStatus, 1000);
+  }
+
   function disconnect() {
     if (state.busy) return;
     addLog('断开连接（仅清除网页状态，不关闭 ESP32 Wi-Fi）');
+    clearInterval(state.statusTimer);
+    state.statusTimer = null;
+    [els.uptime, els.receivedCount, els.buttonCount, els.displayState, els.lastUpdate].forEach(function (element) { element.textContent = '—'; });
     state.ip = null;
     state.code = null;
     state.apiBase = null;
@@ -559,7 +618,7 @@ dd{margin:0;text-align:right;font-size:15px;font-weight:650;word-break:break-all
   setBusy(false);
 
   addLog('页面已加载：' + window.location.href);
-  addLog('页面版本：ios-2026-12-05d');
+  addLog('页面版本：wifi-bidirectional-2026-12-18');
   addLog('协议=' + window.location.protocol + ' secureContext=' + window.isSecureContext);
   addLog('UA=' + navigator.userAgent);
   if (!IS_IOS && navigator.permissions && navigator.permissions.query) {
